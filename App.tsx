@@ -50,12 +50,19 @@ const FEATURES_KEYLESS: PoseTrackerFeatures = {
 
 export default function App(): React.JSX.Element {
   const [hydrated, setHydrated] = useState(false);
-  const [apiToken, setApiToken] = useState<string | undefined>(undefined);
+  // EXPO_PUBLIC_PT_API_KEY: a local test key applied at start (unset = the key typed on the home screen).
+  const [apiToken, setApiToken] = useState<string | undefined>(process.env.EXPO_PUBLIC_PT_API_KEY || undefined);
   const [apiKeyDraft, setApiKeyDraft] = useState('');
   const [engine, setEngine] = useState<EngineChannel>('v3');
-  const [screen, setScreen] = useState<Screen>('home');
+  // EXPO_PUBLIC_PT_AUTOSTART=camera: open the camera screen at launch, for a run on a phone nobody taps (unset = home).
+  const [screen, setScreen] = useState<Screen>(
+    process.env.EXPO_PUBLIC_PT_AUTOSTART === 'camera' ? 'keypoints' : 'home',
+  );
   const [runNumber, setRunNumber] = useState(1);
-  const [backend, setBackend] = useState<BackendChoice>('auto');
+  // EXPO_PUBLIC_PT_BACKEND: backend applied at start for a local run ('webview', 'native', …; unset = 'auto').
+  const [backend, setBackend] = useState<BackendChoice>(
+    (process.env.EXPO_PUBLIC_PT_BACKEND as BackendChoice | undefined) || 'auto',
+  );
   const [tracking, setTracking] = useState<{
     exerciseId: string;
     options?: StartExerciseOptions;
@@ -135,6 +142,9 @@ export default function App(): React.JSX.Element {
       features: hasApiKey ? FEATURES_WITH_KEY : FEATURES_KEYLESS,
       // FSM / squat QA: request throttled engine_debug when a key unlocks the engine.
       ...(hasApiKey ? { debugEngine: true as const } : {}),
+      // Local test of another pose model / API: EXPO_PUBLIC_PT_MODEL, EXPO_PUBLIC_PT_BASE_URL (unset = defaults).
+      ...(process.env.EXPO_PUBLIC_PT_MODEL ? { model: process.env.EXPO_PUBLIC_PT_MODEL } : {}),
+      ...(process.env.EXPO_PUBLIC_PT_BASE_URL ? { baseUrl: process.env.EXPO_PUBLIC_PT_BASE_URL } : {}),
     }),
     [backend, hasApiKey],
   );

@@ -9,6 +9,11 @@ const appJson = require('./app.json');
 
 const native = process.env.POSETRACKER_NATIVE === '1';
 
+// A second build next to the installed one (e.g. to try the PoseTrackerNet native backend
+// without replacing the app on the phone): PT_TESTAPP_ID_SUFFIX=.ptnnative gives the application
+// id com.posetracker.sdktestapp.ptnnative ("native" alone is a Java keyword). Unset = the ids of app.json, nothing changes.
+const idSuffix = (process.env.PT_TESTAPP_ID_SUFFIX || '').trim();
+
 const plugins = [...(appJson.expo.plugins ?? [])];
 
 if (native) {
@@ -32,6 +37,13 @@ if (native) {
 module.exports = {
   expo: {
     ...appJson.expo,
+    ...(idSuffix
+      ? {
+          name: `${appJson.expo.name}${idSuffix}`,
+          ios: { ...appJson.expo.ios, bundleIdentifier: `${appJson.expo.ios.bundleIdentifier}${idSuffix}` },
+          android: { ...appJson.expo.android, package: `${appJson.expo.android.package}${idSuffix}` },
+        }
+      : {}),
     plugins,
     extra: {
       ...(appJson.expo.extra ?? {}),
